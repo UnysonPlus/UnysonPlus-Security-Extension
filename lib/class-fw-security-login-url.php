@@ -122,17 +122,45 @@ class FW_Security_Login_Url {
 	private static function not_found() {
 		global $wp_query;
 		nocache_headers();
+
+		// Inside wp-admin the front-end theme is not set up (its styles/scripts are
+		// only enqueued on the front end), so rendering the theme's 404 template here
+		// comes out unstyled. Redirect to a normal front-end "not found" URL instead,
+		// so WordPress serves its real, fully themed 404 — the same page a logged-out
+		// hit on the old wp-login.php already shows.
+		if ( is_admin() ) {
+			wp_safe_redirect( self::not_found_url(), 302 );
+			exit;
+		}
+
 		status_header( 404 );
 		if ( $wp_query instanceof WP_Query ) {
 			$wp_query->set_404();
 		}
 		$template = get_404_template();
-		if ( $template && ! is_admin() ) {
+		if ( $template ) {
 			include $template;
 		} else {
 			echo '<!doctype html><title>' . esc_html__( 'Page not found', 'fw' ) . '</title><h1>' . esc_html__( 'Page not found', 'fw' ) . '</h1>';
 		}
 		exit;
+	}
+
+	/**
+	 * A front-end URL that reliably resolves to WordPress's themed 404 (no real post,
+	 * page, term or archive answers it), used to send a blocked wp-admin hit through
+	 * the normal front-end so the 404 renders fully styled. Readable by default; if a
+	 * real page ever occupies that slug, fall back to a collision-proof token.
+	 *
+	 * @return string
+	 */
+	private static function not_found_url() {
+		$slug = 'page-not-found';
+		if ( get_page_by_path( $slug ) || get_posts( array( 'name' => $slug, 'post_type' => 'any', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
+			$slug = '404-' . substr( md5( 'upw-security-not-found' . wp_salt() ), 0, 8 );
+		}
+		/** Filters the front-end URL a blocked wp-admin request is sent to for a themed 404. */
+		return (string) apply_filters( 'upw_security_not_found_url', home_url( '/' . $slug ) );
 	}
 
 	/**

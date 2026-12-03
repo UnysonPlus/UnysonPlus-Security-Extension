@@ -13,7 +13,7 @@ $manifest['description'] = __(
 
 $manifest['thumbnail']   = 'thumbnail.svg';
 
-$manifest['version']     = '1.0.5';
+$manifest['version']     = '1.0.6';
 $manifest['display']     = true;
 $manifest['standalone']  = true;
 
@@ -35,6 +35,14 @@ $manifest['requires_wp']  = '6.2';
 /**
  * Changelog
  * -----------------------------------------------------------------------------
+ * 1.0.6 - Hidden-login 404 now themed everywhere. With a custom login address set,
+ *         a logged-out hit on the old wp-login.php already showed the site's themed
+ *         404, but the same hit on wp-admin showed a bare "Page not found" (the
+ *         theme is not set up inside an admin request, so rendering it there came
+ *         out unstyled). A blocked wp-admin request now redirects to a normal
+ *         front-end "not found" URL, so WordPress serves its real themed 404 — one
+ *         consistent page for both. Filter: upw_security_not_found_url.
+ *
  * 1.0.4 - Initial release. A security extension built on one rule: ship only
  *         measures that stop a named attack or report configuration the plugin
  *         cannot enforce, and say in each option what it does NOT protect
